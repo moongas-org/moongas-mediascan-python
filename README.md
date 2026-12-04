@@ -196,8 +196,8 @@ The Python models mirror the current `moongas-mediascan-go` working-tree types:
   metadata with a `path`. Artist and album paths refer to their directories;
   track paths refer to their YAML files.
 - Fingerprint and AcoustID types now live under `mediascan.types.mediafile`:
-  `MediaFileFpCalcData`, `MediaFileAcoustIDData`, `MediaFileAcoustIDResult`,
-  and `MediaFileAcoustIDRecording`. The old track-prefixed modules were removed.
+  `MediaFileFpCalcData`, `MediaFileAcoustIDData`, and `MediaFileAcoustIDResult`.
+- `MusicBrainzRecording` lives in `mediascan.types.musicbrainz.musicbrainz_recording`.
 - Artist metadata no longer includes `members`. `ArtistMember`,
   `ArtistDataOldFmt`, `ArtistYamlFileOldFmt`, and the old-format loader were removed.
 - The aggregate `types.artists` and `types.mediafiles` YAML formats and their

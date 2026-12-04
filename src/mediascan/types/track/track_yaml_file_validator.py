@@ -10,11 +10,11 @@ import yaml
 
 from mediascan.types.mediafile.mediafile_acoustid_data import (
     MediaFileAcoustIDData,
-    MediaFileAcoustIDRecording,
     MediaFileAcoustIDResult,
 )
 from mediascan.types.mediafile.mediafile_data import MediaFileData
 from mediascan.types.mediafile.mediafile_fpcalc_data import MediaFileFpCalcData
+from mediascan.types.musicbrainz.musicbrainz_recording import MusicBrainzRecording
 from mediascan.types.track.streaming.streaming_data import StreamingData
 from mediascan.types.track.track_data import TrackData
 from mediascan.types.track.track_id_data import TrackIdData
@@ -33,9 +33,7 @@ MEDIAFILE_FIELDS = {camel_case(field.name) for field in fields(MediaFileData)}
 FPCALC_FIELDS = {camel_case(field.name) for field in fields(MediaFileFpCalcData)}
 ACOUSTID_FIELDS = {camel_case(field.name) for field in fields(MediaFileAcoustIDData)}
 RESULT_FIELDS = {camel_case(field.name) for field in fields(MediaFileAcoustIDResult)}
-RECORDING_FIELDS = {
-    camel_case(field.name) for field in fields(MediaFileAcoustIDRecording)
-}
+RECORDING_FIELDS = {camel_case(field.name) for field in fields(MusicBrainzRecording)}
 
 
 class _YamlLoader(yaml.SafeLoader):

@@ -11,6 +11,8 @@ from mediascan.types.track.streaming.streaming_spotify_data import (
     SpotifyAPIData,
     StreamingSpotifyData,
 )
+from mediascan.types.musicbrainz.musicbrainz_data import MusicBrainzData
+from mediascan.types.musicbrainz.musicbrainz_recording import MusicBrainzRecording
 from mediascan.types.track.track_id_data import TrackIdData
 from mediascan.types.track.track_yaml_file import TrackYamlFile
 
@@ -201,7 +203,8 @@ def test_track_id_data_generic_services(spotify_response: dict[str, Any]) -> Non
             "isrc": None,
         },
     ]
-    payload = {
+    payload: dict[str, Any] = {
+        "musicBrainzData": None,
         "streamingData": entries,
     }
     data = TrackIdData.from_yaml(yaml.safe_dump(payload))
@@ -220,6 +223,31 @@ def test_track_id_data_generic_services(spotify_response: dict[str, Any]) -> Non
     assert apple_without_isrc.isrc is None
     assert TrackIdData.from_yaml("{}").streaming_data is None
     assert TrackIdData.from_yaml("streamingData: []").streaming_data == []
+
+
+def test_track_id_data_musicbrainz_recordings_round_trip() -> None:
+    payload: dict[str, Any] = {
+        "musicBrainzData": {
+            "recordings": [
+                {
+                    "id": "recording-id",
+                    "isrcs": ["USIR10211278"],
+                    "title": "What's Golden",
+                    "length": 186000,
+                    "video": False,
+                    "disambiguation": "",
+                    "firstReleaseDate": "2002-12",
+                }
+            ]
+        },
+        "streamingData": None,
+    }
+    data = TrackIdData.from_yaml(yaml.safe_dump(payload))
+
+    assert isinstance(data.musicbrainz_data, MusicBrainzData)
+    assert isinstance(data.musicbrainz_data.recordings[0], MusicBrainzRecording)
+    assert yaml.safe_load(data.to_yaml()) == payload
+    assert TrackIdData.from_yaml("{}").musicbrainz_data is None
 
 
 def test_raw_spotify_api_data_serialization_in_track_file(

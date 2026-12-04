@@ -86,4 +86,7 @@ def test_partial_and_complete_mediafiles_round_trip() -> None:
 
 
 def test_track_id_data_only_contains_streaming_fields() -> None:
-    assert [field.name for field in fields(TrackIdData)] == ["streaming_data"]
+    assert [field.name for field in fields(TrackIdData)] == [
+        "musicbrainz_data",
+        "streaming_data",
+    ]

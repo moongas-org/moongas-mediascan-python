@@ -13,11 +13,12 @@ from mediascan.types.artist.artist_data import ArtistData
 from mediascan.types.date.date import Date
 from mediascan.types.mediafile.mediafile_acoustid_data import (
     MediaFileAcoustIDData,
-    MediaFileAcoustIDRecording,
     MediaFileAcoustIDResult,
 )
 from mediascan.types.mediafile.mediafile_data import MediaFileData
 from mediascan.types.mediafile.mediafile_fpcalc_data import MediaFileFpCalcData
+from mediascan.types.musicbrainz.musicbrainz_data import MusicBrainzData
+from mediascan.types.musicbrainz.musicbrainz_recording import MusicBrainzRecording
 from mediascan.types.track.streaming.streaming_data import StreamingData
 from mediascan.types.track.track import Track
 from mediascan.types.track.track_data import TrackData
@@ -106,9 +107,7 @@ def test_mediafile_fractional_duration_and_timestamp() -> None:
     assert isinstance(data.fpcalc_data, MediaFileFpCalcData)
     assert isinstance(data.acoustid_data, MediaFileAcoustIDData)
     assert isinstance(data.acoustid_data.results[0], MediaFileAcoustIDResult)
-    assert isinstance(
-        data.acoustid_data.results[0].recordings[0], MediaFileAcoustIDRecording
-    )
+    assert isinstance(data.acoustid_data.results[0].recordings[0], MusicBrainzRecording)
     serialized = yaml.safe_load(data.to_yaml())
     assert serialized["duration"] == 263.573
     assert "albumPath" not in serialized
@@ -172,12 +171,13 @@ def test_artist_fields_match_go() -> None:
             ["streamingService", "trackUrl", "trackId", "apiData"],
         ),
         (MediaFileAcoustIDData, {"results": [], "status": ""}, ["results", "status"]),
+        (MusicBrainzData, {"recordings": []}, ["recordings"]),
         (
             MediaFileAcoustIDResult,
             {"id": "", "recordings": [], "score": 0.0},
             ["id", "recordings", "score"],
         ),
-        (MediaFileAcoustIDRecording, {"id": ""}, ["id"]),
+        (MusicBrainzRecording, {"id": ""}, ["id"]),
     ],
 )
 def test_required_fields_accept_zero_values_but_not_missing(

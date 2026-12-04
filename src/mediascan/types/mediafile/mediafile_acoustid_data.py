@@ -1,25 +1,15 @@
 from dataclasses import dataclass
-from typing import Optional
 
 from dataclass_wizard.v0 import YAMLWizard
 from dataclass_wizard.v0.enums import LetterCase
 
-
-@dataclass
-class MediaFileAcoustIDRecording(YAMLWizard, key_transform=LetterCase.CAMEL):
-    id: str  # MusicBrainz recording ID
-    title: Optional[str] = None  # Title of the recording
-    length: Optional[int] = None  # Length of the recording in milliseconds
-    video: Optional[bool] = None
-    disambiguation: Optional[str] = None
-    first_release_date: Optional[str] = None
-    isrcs: Optional[list[str]] = None
+from mediascan.types.musicbrainz.musicbrainz_recording import MusicBrainzRecording
 
 
 @dataclass
 class MediaFileAcoustIDResult(YAMLWizard, key_transform=LetterCase.CAMEL):
     id: str  # AcoustID result ID
-    recordings: list[MediaFileAcoustIDRecording]
+    recordings: list[MusicBrainzRecording]
     score: float
 
 

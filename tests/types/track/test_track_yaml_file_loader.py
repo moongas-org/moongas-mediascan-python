@@ -95,13 +95,17 @@ def test_load_track_yaml_file(tmp_path: Path) -> None:
     assert mediafile.acoustid_data.results[0].score == 0.98905593
     serialized = yaml.safe_load(loaded.to_yaml())
     assert isinstance(serialized["trackIdData"], dict)
-    serialized_recording = serialized["mediaFileData"][0]["acoustidData"]["results"][0]["recordings"][0]
+    serialized_recording = serialized["mediaFileData"][0]["acoustidData"]["results"][0][
+        "recordings"
+    ][0]
     assert serialized_recording["firstReleaseDate"] == "2000-04-03"
     assert "first-release-date" not in serialized_recording
 
 
 @pytest.mark.parametrize("identifiers", [None, {}, {"streamingData": []}])
-def test_load_track_yaml_file_optional_identifiers(tmp_path: Path, identifiers: dict[str, object] | None) -> None:
+def test_load_track_yaml_file_optional_identifiers(
+    tmp_path: Path, identifiers: dict[str, object] | None
+) -> None:
     payload = yaml.safe_load(VALID_TRACK_YAML)
     payload["trackIdData"] = identifiers
     path = tmp_path / "track.yml"
@@ -112,8 +116,14 @@ def test_load_track_yaml_file_optional_identifiers(tmp_path: Path, identifiers: 
     else:
         assert loaded.track_id_data is not None
         assert loaded.track_id_data.streaming_data == identifiers.get("streamingData")
+        assert loaded.track_id_data.musicbrainz_data is None
     assert yaml.safe_load(loaded.to_yaml())["trackIdData"] == (
-        None if identifiers is None else {"streamingData": identifiers.get("streamingData")}
+        None
+        if identifiers is None
+        else {
+            "musicBrainzData": None,
+            "streamingData": identifiers.get("streamingData"),
+        }
     )
 
 
