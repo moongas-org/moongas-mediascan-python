@@ -17,23 +17,32 @@ from mediascan.types.track.track_yaml_file import TrackYamlFile
 
 @pytest.fixture
 def spotify_response() -> dict[str, Any]:
-    artist = {
-        "external_urls": {"spotify": "https://open.spotify.com/artist/1L0y9srZMyh9XUnYGv37IP"},
+    artist: dict[str, Any] = {
+        "external_urls": {
+            "spotify": "https://open.spotify.com/artist/1L0y9srZMyh9XUnYGv37IP"
+        },
         "href": "https://api.spotify.com/v1/artists/1L0y9srZMyh9XUnYGv37IP",
         "id": "1L0y9srZMyh9XUnYGv37IP",
         "name": "'Til Tuesday",
         "type": "artist",
         "uri": "spotify:artist:1L0y9srZMyh9XUnYGv37IP",
     }
-    track = {
+    track: dict[str, Any] = {
         "album": {
             "album_type": "album",
             "artists": [artist],
-            "external_urls": {"spotify": "https://open.spotify.com/album/1y4s0JN8CQMRwPTJ64jCUp"},
+            "external_urls": {
+                "spotify": "https://open.spotify.com/album/1y4s0JN8CQMRwPTJ64jCUp"
+            },
             "href": "https://api.spotify.com/v1/albums/1y4s0JN8CQMRwPTJ64jCUp",
             "id": "1y4s0JN8CQMRwPTJ64jCUp",
             "images": [
-                {"height": size, "width": size, "url": f"https://i.scdn.co/image/artwork-{size}"} for size in (640, 300, 64)
+                {
+                    "height": size,
+                    "width": size,
+                    "url": f"https://i.scdn.co/image/artwork-{size}",
+                }
+                for size in (640, 300, 64)
             ],
             "is_playable": True,
             "name": "Voices Carry (Expanded Edition)",
@@ -48,7 +57,9 @@ def spotify_response() -> dict[str, Any]:
         "duration_ms": 263573,
         "explicit": False,
         "external_ids": {"isrc": "USSM10027739"},
-        "external_urls": {"spotify": "https://open.spotify.com/track/0ZYf6N5eBeXStMri0mf3DZ"},
+        "external_urls": {
+            "spotify": "https://open.spotify.com/track/0ZYf6N5eBeXStMri0mf3DZ"
+        },
         "href": "https://api.spotify.com/v1/tracks/0ZYf6N5eBeXStMri0mf3DZ",
         "id": "0ZYf6N5eBeXStMri0mf3DZ",
         "is_local": False,
@@ -58,12 +69,14 @@ def spotify_response() -> dict[str, Any]:
         "type": "track",
         "uri": "spotify:track:0ZYf6N5eBeXStMri0mf3DZ",
     }
-    second_track = deepcopy(track)
+    second_track: dict[str, Any] = deepcopy(track)
     second_track.update(
         id="23zAhaNLZGR0YnMhOs1Aax",
         duration_ms=261800,
         track_number=17,
-        external_urls={"spotify": "https://open.spotify.com/track/23zAhaNLZGR0YnMhOs1Aax"},
+        external_urls={
+            "spotify": "https://open.spotify.com/track/23zAhaNLZGR0YnMhOs1Aax"
+        },
         href="https://api.spotify.com/v1/tracks/23zAhaNLZGR0YnMhOs1Aax",
         uri="spotify:track:23zAhaNLZGR0YnMhOs1Aax",
     )
@@ -87,10 +100,12 @@ def spotify_response() -> dict[str, Any]:
 
 
 @pytest.mark.parametrize("format", ["json", "yaml"])
-def test_spotify_response_round_trip(spotify_response: dict[str, Any], format: str) -> None:
+def test_spotify_response_round_trip(
+    spotify_response: dict[str, Any], format: str
+) -> None:
     spotify_response["futureResponseField"] = {"preserved": True}
     spotify_response["tracks"]["items"][0]["futureTrackField"] = {"preserved": True}
-    payload = {
+    payload: dict[str, Any] = {
         "streamingService": "spotify",
         "trackUrl": "https://open.spotify.com/track/0ZYf6N5eBeXStMri0mf3DZ",
         "trackId": "0ZYf6N5eBeXStMri0mf3DZ",
@@ -126,7 +141,9 @@ def test_spotify_response_round_trip(spotify_response: dict[str, Any], format: s
     assert json.loads(json.dumps(asdict(data))) == payload
 
 
-def test_spotify_pagination_and_nullable_images(spotify_response: dict[str, Any]) -> None:
+def test_spotify_pagination_and_nullable_images(
+    spotify_response: dict[str, Any],
+) -> None:
     page = spotify_response["tracks"]
     page["next"] = "https://api.spotify.com/v1/search?offset=5"
     page["previous"] = "https://api.spotify.com/v1/search?offset=0"
@@ -168,7 +185,7 @@ def test_spotify_rejects_invalid_numeric_data(api_data: dict[str, Any]) -> None:
 
 
 def test_track_id_data_generic_services(spotify_response: dict[str, Any]) -> None:
-    entries = [
+    entries: list[dict[str, Any]] = [
         {
             "streamingService": "spotify",
             "isrc": "USSM10027739",
@@ -196,13 +213,18 @@ def test_track_id_data_generic_services(spotify_response: dict[str, Any]) -> Non
     assert apple.api_data is None
     assert yaml.safe_load(data.to_yaml()) == payload
 
-    apple_without_isrc = fromdict(StreamingData, {key: value for key, value in entries[1].items() if key != "isrc"})
+    apple_without_isrc = fromdict(
+        StreamingData,
+        {key: value for key, value in entries[1].items() if key != "isrc"},
+    )
     assert apple_without_isrc.isrc is None
     assert TrackIdData.from_yaml("{}").streaming_data is None
     assert TrackIdData.from_yaml("streamingData: []").streaming_data == []
 
 
-def test_raw_spotify_api_data_serialization_in_track_file(spotify_response: dict[str, Any]) -> None:
+def test_raw_spotify_api_data_serialization_in_track_file(
+    spotify_response: dict[str, Any],
+) -> None:
     spotify = StreamingSpotifyData(
         streaming_service="spotify",
         track_url="https://open.spotify.com/track/example",

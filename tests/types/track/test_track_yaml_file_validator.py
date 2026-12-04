@@ -19,6 +19,68 @@ def track_document() -> dict[str, object]:
     }
 
 
+INVALID_STREAMING_VALUES: list[dict[str, object] | None] = [
+    None,
+    {"unexpected": None},
+    {"streamingService": " ", "trackUrl": "url", "trackId": "id", "apiData": None},
+    {"streamingService": "spotify", "trackUrl": 1, "trackId": "id", "apiData": None},
+    {
+        "streamingService": "spotify",
+        "trackUrl": "url",
+        "trackId": False,
+        "apiData": None,
+    },
+    {
+        "streamingService": "spotify",
+        "trackUrl": "url",
+        "trackId": "id",
+        "apiData": None,
+        "isrc": 123,
+    },
+]
+
+INVALID_ACOUSTID_VALUES: list[object] = [
+    {},
+    {"status": "ok"},
+    {"results": []},
+    {"status": 1, "results": []},
+    {"status": "ok", "results": {}},
+    {"status": "ok", "results": [None]},
+    {"status": "ok", "results": [{"id": "id", "score": 0.5, "recordings": None}]},
+    {"status": "ok", "results": [{"id": "id", "score": 0.5, "recordings": [None]}]},
+    {"status": "ok", "results": [{"id": "id", "score": 0.5}]},
+    {"status": "ok", "results": [{"id": 1, "score": 0.5, "recordings": []}]},
+    {"status": "ok", "results": [{"id": "id", "score": True, "recordings": []}]},
+    {"status": "ok", "results": [{"id": "id", "score": "0.5", "recordings": []}]},
+    {"status": "ok", "results": [{"id": "id", "score": 0.5, "recordings": [{}]}]},
+    {
+        "status": "ok",
+        "results": [
+            {"id": "id", "score": 0.5, "recordings": [{"id": "r", "video": "false"}]}
+        ],
+    },
+    {
+        "status": "ok",
+        "results": [
+            {"id": "id", "score": 0.5, "recordings": [{"id": "r", "length": True}]}
+        ],
+    },
+    {
+        "status": "ok",
+        "results": [
+            {"id": "id", "score": 0.5, "recordings": [{"id": "r", "isrcs": [1]}]}
+        ],
+    },
+    {
+        "status": "ok",
+        "results": [
+            {"id": "id", "score": 0.5, "recordings": [{"id": "r", "extra": True}]}
+        ],
+    },
+    {"status": "ok", "results": [], "extra": "field"},
+]
+
+
 @pytest.mark.parametrize("duration", [0, 123, 263.573, None])
 def test_accepts_mediafile_duration(duration: int | float | None) -> None:
     document = track_document()
@@ -44,7 +106,12 @@ def test_accepts_complete_track_and_preserves_raw_api_data() -> None:
                 "isrc": None,
                 "apiData": {"arbitrary_key": [None, False, 0, {"nested": "data"}]},
             },
-            {"streamingService": "spotify", "trackUrl": "url", "trackId": "id", "apiData": None},
+            {
+                "streamingService": "spotify",
+                "trackUrl": "url",
+                "trackId": "id",
+                "apiData": None,
+            },
         ]
     }
     document["mediaFileData"] = [
@@ -86,29 +153,7 @@ def test_accepts_complete_track_and_preserves_raw_api_data() -> None:
     assert validate_track_yaml_content(yaml.safe_dump(document)) == document
 
 
-@pytest.mark.parametrize(
-    "acoustid",
-    [
-        {},
-        {"status": "ok"},
-        {"results": []},
-        {"status": 1, "results": []},
-        {"status": "ok", "results": {}},
-        {"status": "ok", "results": [None]},
-        {"status": "ok", "results": [{"id": "id", "score": 0.5, "recordings": None}]},
-        {"status": "ok", "results": [{"id": "id", "score": 0.5, "recordings": [None]}]},
-        {"status": "ok", "results": [{"id": "id", "score": 0.5}]},
-        {"status": "ok", "results": [{"id": 1, "score": 0.5, "recordings": []}]},
-        {"status": "ok", "results": [{"id": "id", "score": True, "recordings": []}]},
-        {"status": "ok", "results": [{"id": "id", "score": "0.5", "recordings": []}]},
-        {"status": "ok", "results": [{"id": "id", "score": 0.5, "recordings": [{}]}]},
-        {"status": "ok", "results": [{"id": "id", "score": 0.5, "recordings": [{"id": "r", "video": "false"}]}]},
-        {"status": "ok", "results": [{"id": "id", "score": 0.5, "recordings": [{"id": "r", "length": True}]}]},
-        {"status": "ok", "results": [{"id": "id", "score": 0.5, "recordings": [{"id": "r", "isrcs": [1]}]}]},
-        {"status": "ok", "results": [{"id": "id", "score": 0.5, "recordings": [{"id": "r", "extra": True}]}]},
-        {"status": "ok", "results": [], "extra": "field"},
-    ],
-)
+@pytest.mark.parametrize("acoustid", INVALID_ACOUSTID_VALUES)
 def test_rejects_invalid_acoustid_data(acoustid: object) -> None:
     document = track_document()
     document["mediaFileData"] = [{"acoustidData": acoustid}]
@@ -176,7 +221,9 @@ def test_rejects_invalid_top_level_fields(key: str, value: object) -> None:
         validate_track_yaml_content(yaml.safe_dump(document))
 
 
-@pytest.mark.parametrize("field", ["title", "artist", "albumartist", "album", "genre", "year"])
+@pytest.mark.parametrize(
+    "field", ["title", "artist", "albumartist", "album", "genre", "year"]
+)
 def test_rejects_missing_core_fields(field: str) -> None:
     document = yaml.safe_load(yaml.safe_dump(track_document()))
     del document["trackData"][field]
@@ -184,7 +231,9 @@ def test_rejects_missing_core_fields(field: str) -> None:
         validate_track_yaml_content(yaml.safe_dump(document))
 
 
-@pytest.mark.parametrize("field,value", [("title", " "), ("artist", 123), ("year", True), ("year", 2026.5)])
+@pytest.mark.parametrize(
+    "field,value", [("title", " "), ("artist", 123), ("year", True), ("year", 2026.5)]
+)
 def test_rejects_invalid_core_values(field: str, value: object) -> None:
     document = yaml.safe_load(yaml.safe_dump(track_document()))
     document["trackData"][field] = value
@@ -192,9 +241,16 @@ def test_rejects_invalid_core_values(field: str, value: object) -> None:
         validate_track_yaml_content(yaml.safe_dump(document))
 
 
-@pytest.mark.parametrize("field", ["streamingService", "trackUrl", "trackId", "apiData"])
+@pytest.mark.parametrize(
+    "field", ["streamingService", "trackUrl", "trackId", "apiData"]
+)
 def test_rejects_missing_streaming_fields(field: str) -> None:
-    streaming = {"streamingService": "spotify", "trackUrl": "url", "trackId": "id", "apiData": None}
+    streaming: dict[str, object] = {
+        "streamingService": "spotify",
+        "trackUrl": "url",
+        "trackId": "id",
+        "apiData": None,
+    }
     del streaming[field]
     document = track_document()
     document["trackIdData"] = {"streamingData": [streaming]}
@@ -202,18 +258,8 @@ def test_rejects_missing_streaming_fields(field: str) -> None:
         validate_track_yaml_content(yaml.safe_dump(document))
 
 
-@pytest.mark.parametrize(
-    "streaming",
-    [
-        None,
-        {"unexpected": None},
-        {"streamingService": " ", "trackUrl": "url", "trackId": "id", "apiData": None},
-        {"streamingService": "spotify", "trackUrl": 1, "trackId": "id", "apiData": None},
-        {"streamingService": "spotify", "trackUrl": "url", "trackId": False, "apiData": None},
-        {"streamingService": "spotify", "trackUrl": "url", "trackId": "id", "apiData": None, "isrc": 123},
-    ],
-)
-def test_rejects_invalid_streaming_fields(streaming: object) -> None:
+@pytest.mark.parametrize("streaming", INVALID_STREAMING_VALUES)
+def test_rejects_invalid_streaming_fields(streaming: dict[str, object] | None) -> None:
     document = track_document()
     document["trackIdData"] = {"streamingData": [streaming]}
     with pytest.raises(ValueError, match=r"trackIdData\.streamingData\[0\]"):
@@ -231,7 +277,9 @@ def test_rejects_unsafe_yaml_tags() -> None:
         validate_track_yaml_content("!!python/object:builtins.object {}")
 
 
-@pytest.mark.parametrize("optional", [None, {}, {"streamingData": None}, {"streamingData": []}])
+@pytest.mark.parametrize(
+    "optional", [None, {}, {"streamingData": None}, {"streamingData": []}]
+)
 def test_accepts_optional_identifiers(optional: object) -> None:
     document = track_document()
     document["trackIdData"] = optional
@@ -273,6 +321,9 @@ def test_accepts_empty_and_null_optional_media_data() -> None:
     document["mediaFileData"] = [
         {},
         {"fpcalcData": None, "acoustidData": None, "modTime": None},
-        {"fpcalcData": {"duration": None, "fingerprint": None}, "acoustidData": {"results": [], "status": "ok"}},
+        {
+            "fpcalcData": {"duration": None, "fingerprint": None},
+            "acoustidData": {"results": [], "status": "ok"},
+        },
     ]
     assert validate_track_yaml_content(yaml.safe_dump(document)) == document

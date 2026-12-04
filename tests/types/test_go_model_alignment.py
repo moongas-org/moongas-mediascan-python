@@ -1,5 +1,6 @@
 from dataclasses import fields
 from datetime import datetime, timezone
+from typing import Any, TypeVar
 
 import pytest
 import yaml
@@ -21,6 +22,8 @@ from mediascan.types.track.streaming.streaming_data import StreamingData
 from mediascan.types.track.track import Track
 from mediascan.types.track.track_data import TrackData
 from mediascan.types.track.track_yaml_file import TrackYamlFile
+
+ModelType = TypeVar("ModelType")
 
 
 def test_path_wrappers_round_trip() -> None:
@@ -45,7 +48,11 @@ def test_path_wrappers_round_trip() -> None:
         {
             "path": "/music/Artist/Album",
             "albumYamlFile": {
-                "albumData": {"name": "Album", "dateReleased": {"y": 2000, "m": 6, "d": 1}, "explicitCover": False}
+                "albumData": {
+                    "name": "Album",
+                    "dateReleased": {"y": 2000, "m": 6, "d": 1},
+                    "explicitCover": False,
+                }
             },
         },
     )
@@ -83,7 +90,13 @@ def test_mediafile_fractional_duration_and_timestamp() -> None:
             "modTime": "2026-10-31T12:55:20Z",
             "fpcalcData": {"duration": 263.62, "fingerprint": "fingerprint"},
             "acoustidData": {
-                "results": [{"id": "match", "recordings": [{"id": "recording", "isrcs": []}], "score": 0.98}],
+                "results": [
+                    {
+                        "id": "match",
+                        "recordings": [{"id": "recording", "isrcs": []}],
+                        "score": 0.98,
+                    }
+                ],
                 "status": "ok",
             },
         },
@@ -93,12 +106,16 @@ def test_mediafile_fractional_duration_and_timestamp() -> None:
     assert isinstance(data.fpcalc_data, MediaFileFpCalcData)
     assert isinstance(data.acoustid_data, MediaFileAcoustIDData)
     assert isinstance(data.acoustid_data.results[0], MediaFileAcoustIDResult)
-    assert isinstance(data.acoustid_data.results[0].recordings[0], MediaFileAcoustIDRecording)
+    assert isinstance(
+        data.acoustid_data.results[0].recordings[0], MediaFileAcoustIDRecording
+    )
     serialized = yaml.safe_load(data.to_yaml())
     assert serialized["duration"] == 263.573
     assert "albumPath" not in serialized
     assert "artistPath" not in serialized
-    assert {"album_path", "artist_path"}.isdisjoint(field.name for field in fields(MediaFileData))
+    assert {"album_path", "artist_path"}.isdisjoint(
+        field.name for field in fields(MediaFileData)
+    )
     assert "modTime" in serialized
     assert MediaFileData.from_yaml(data.to_yaml()) == data
 
@@ -120,25 +137,52 @@ def test_artist_fields_match_go() -> None:
     [
         (
             TrackData,
-            {"title": "", "artist": "", "albumartist": "", "album": "", "genre": "", "year": 0},
+            {
+                "title": "",
+                "artist": "",
+                "albumartist": "",
+                "album": "",
+                "genre": "",
+                "year": 0,
+            },
             ["title", "artist", "albumartist", "album", "genre", "year"],
         ),
         (
             TrackYamlFile,
-            {"trackData": {"title": "", "artist": "", "albumartist": "", "album": "", "genre": "", "year": 0}},
+            {
+                "trackData": {
+                    "title": "",
+                    "artist": "",
+                    "albumartist": "",
+                    "album": "",
+                    "genre": "",
+                    "year": 0,
+                }
+            },
             ["trackData"],
         ),
         (
             StreamingData,
-            {"streamingService": "custom-service", "trackUrl": "", "trackId": "", "apiData": None},
+            {
+                "streamingService": "custom-service",
+                "trackUrl": "",
+                "trackId": "",
+                "apiData": None,
+            },
             ["streamingService", "trackUrl", "trackId", "apiData"],
         ),
         (MediaFileAcoustIDData, {"results": [], "status": ""}, ["results", "status"]),
-        (MediaFileAcoustIDResult, {"id": "", "recordings": [], "score": 0.0}, ["id", "recordings", "score"]),
+        (
+            MediaFileAcoustIDResult,
+            {"id": "", "recordings": [], "score": 0.0},
+            ["id", "recordings", "score"],
+        ),
         (MediaFileAcoustIDRecording, {"id": ""}, ["id"]),
     ],
 )
-def test_required_fields_accept_zero_values_but_not_missing(model: type, payload: dict, required: list[str]) -> None:
+def test_required_fields_accept_zero_values_but_not_missing(
+    model: type[ModelType], payload: dict[str, Any], required: list[str]
+) -> None:
     fromdict(model, payload)
     for key in required:
         incomplete = dict(payload)

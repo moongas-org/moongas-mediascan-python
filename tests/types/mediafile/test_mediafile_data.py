@@ -1,4 +1,5 @@
 from dataclasses import fields
+from typing import Any
 
 import pytest
 import yaml
@@ -19,14 +20,20 @@ def test_track_optional_mediafiles(media_entries: list[MediaFileData] | None) ->
 
 
 def test_partial_and_complete_mediafiles_round_trip() -> None:
-    partial = {
+    partial: dict[str, Any] = {
         "fpcalcData": {"duration": 123.5, "fingerprint": "abc123"},
         "acoustidData": {
-            "results": [{"id": "result", "recordings": [{"id": "recording", "isrcs": ["USSM10027739"]}], "score": 0.98}],
+            "results": [
+                {
+                    "id": "result",
+                    "recordings": [{"id": "recording", "isrcs": ["USSM10027739"]}],
+                    "score": 0.98,
+                }
+            ],
             "status": "ok",
         },
     }
-    complete = {
+    complete: dict[str, Any] = {
         "path": "/music/example.flac",
         "size": 123456,
         "format": "FLAC",
@@ -38,8 +45,11 @@ def test_partial_and_complete_mediafiles_round_trip() -> None:
         "year": 2026,
         "duration": 124,
     }
-    payload = {
-        "trackData": {key: complete[key] for key in ("title", "artist", "albumartist", "album", "genre", "year")},
+    payload: dict[str, Any] = {
+        "trackData": {
+            key: complete[key]
+            for key in ("title", "artist", "albumartist", "album", "genre", "year")
+        },
         "mediaFileData": [partial, complete],
         "trackIdData": {
             "streamingData": [
@@ -60,7 +70,9 @@ def test_partial_and_complete_mediafiles_round_trip() -> None:
     assert fingerprinted.fpcalc_data is not None
     assert fingerprinted.fpcalc_data.fingerprint == "abc123"
     assert fingerprinted.acoustid_data is not None
-    assert fingerprinted.acoustid_data.results[0].recordings[0].isrcs == ["USSM10027739"]
+    assert fingerprinted.acoustid_data.results[0].recordings[0].isrcs == [
+        "USSM10027739"
+    ]
     assert tagged.path == complete["path"]
     assert tagged.size == complete["size"]
     assert tagged.duration == complete["duration"]
