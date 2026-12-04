@@ -94,7 +94,7 @@ def test_mediafile_fractional_duration_and_timestamp() -> None:
                 "results": [
                     {
                         "id": "match",
-                        "recordings": [{"id": "recording", "isrcs": []}],
+                        "recordings": ["recording"],
                         "score": 0.98,
                     }
                 ],
@@ -107,8 +107,9 @@ def test_mediafile_fractional_duration_and_timestamp() -> None:
     assert isinstance(data.fpcalc_data, MediaFileFpCalcData)
     assert isinstance(data.acoustid_data, MediaFileAcoustIDData)
     assert isinstance(data.acoustid_data.results[0], MediaFileAcoustIDResult)
-    assert isinstance(data.acoustid_data.results[0].recordings[0], MusicBrainzRecording)
+    assert data.acoustid_data.results[0].recordings == ["recording"]
     serialized = yaml.safe_load(data.to_yaml())
+    assert serialized["acoustidData"]["results"][0]["recordings"] == ["recording"]
     assert serialized["duration"] == 263.573
     assert "albumPath" not in serialized
     assert "artistPath" not in serialized

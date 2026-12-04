@@ -14,6 +14,18 @@ trackData:
   genre: Rock
   year: 2026
 trackIdData:
+  musicBrainzData:
+    recordings:
+      - id: 0c652621-96d6-46bb-a886-b277b87bafd4
+        title: Bingo Bango (radio mix)
+        length: 225493
+        video: false
+        disambiguation: ""
+        firstReleaseDate: "2000-04-03"
+        isrcs:
+          - GBBKS0000003
+          - GBBKS0000042
+      - id: 30cd7bd2-ac63-4dd7-a745-864d298f34cf
   streamingData:
     - streamingService: spotify
       isrc: US-EX1-26-00001
@@ -30,16 +42,8 @@ mediaFileData:
       results:
         - id: 2344a322-fa91-46a1-b70d-e9c8539de5f9
           recordings:
-            - id: 0c652621-96d6-46bb-a886-b277b87bafd4
-              title: Bingo Bango (radio mix)
-              length: 225493
-              video: false
-              disambiguation: ""
-              firstReleaseDate: "2000-04-03"
-              isrcs:
-                - GBBKS0000003
-                - GBBKS0000042
-            - id: 30cd7bd2-ac63-4dd7-a745-864d298f34cf
+            - 0c652621-96d6-46bb-a886-b277b87bafd4
+            - 30cd7bd2-ac63-4dd7-a745-864d298f34cf
           score: 0.98905593
       status: ok
 """
@@ -70,21 +74,21 @@ def test_load_track_yaml_file(tmp_path: Path) -> None:
     assert mediafile.fpcalc_data.fingerprint == "example-fingerprint"
     assert mediafile.acoustid_data is not None
     assert mediafile.acoustid_data.status == "ok"
-    assert (
-        mediafile.acoustid_data.results[0].recordings[0].id
-        == "0c652621-96d6-46bb-a886-b277b87bafd4"
-    )
-    assert mediafile.acoustid_data.results[0].recordings[0].isrcs == [
+    assert mediafile.acoustid_data.results[0].recordings == [
+        "0c652621-96d6-46bb-a886-b277b87bafd4",
+        "30cd7bd2-ac63-4dd7-a745-864d298f34cf",
+    ]
+    assert loaded.track_id_data.musicbrainz_data is not None
+    recording, minimal_recording = loaded.track_id_data.musicbrainz_data.recordings
+    assert recording.isrcs == [
         "GBBKS0000003",
         "GBBKS0000042",
     ]
-    recording = mediafile.acoustid_data.results[0].recordings[0]
     assert recording.title == "Bingo Bango (radio mix)"
     assert recording.length == 225493
     assert recording.video is False
     assert recording.disambiguation == ""
     assert recording.first_release_date == "2000-04-03"
-    minimal_recording = mediafile.acoustid_data.results[0].recordings[1]
     assert minimal_recording.id == "30cd7bd2-ac63-4dd7-a745-864d298f34cf"
     assert minimal_recording.title is None
     assert minimal_recording.length is None
@@ -95,9 +99,7 @@ def test_load_track_yaml_file(tmp_path: Path) -> None:
     assert mediafile.acoustid_data.results[0].score == 0.98905593
     serialized = yaml.safe_load(loaded.to_yaml())
     assert isinstance(serialized["trackIdData"], dict)
-    serialized_recording = serialized["mediaFileData"][0]["acoustidData"]["results"][0][
-        "recordings"
-    ][0]
+    serialized_recording = serialized["trackIdData"]["musicBrainzData"]["recordings"][0]
     assert serialized_recording["firstReleaseDate"] == "2000-04-03"
     assert "first-release-date" not in serialized_recording
 

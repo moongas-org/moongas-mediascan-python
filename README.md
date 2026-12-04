@@ -144,6 +144,9 @@ media-file entries remain supported. Media-file entries also support fractional
 package omits `albumPath` and `artistPath` from media-file metadata; database
 columns and joins are unchanged.
 
+Each AcoustID result's `recordings` list contains MusicBrainz recording ID
+strings referencing the full recordings in `trackIdData.musicBrainzData.recordings`.
+
 `mediascan.types.track.streaming.streaming_data.StreamingData` accepts raw API
 data for any service (including `None`). For typed Spotify search results, use
 `StreamingSpotifyData` and `SpotifyAPIData` from

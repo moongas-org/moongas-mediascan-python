@@ -48,6 +48,11 @@ INVALID_ACOUSTID_VALUES: list[object] = [
     {"status": "ok", "results": [None]},
     {"status": "ok", "results": [{"id": "id", "score": 0.5, "recordings": None}]},
     {"status": "ok", "results": [{"id": "id", "score": 0.5, "recordings": [None]}]},
+    {"status": "ok", "results": [{"id": "id", "score": 0.5, "recordings": [123]}]},
+    {
+        "status": "ok",
+        "results": [{"id": "id", "score": 0.5, "recordings": [{"id": "r"}]}],
+    },
     {"status": "ok", "results": [{"id": "id", "score": 0.5}]},
     {"status": "ok", "results": [{"id": 1, "score": 0.5, "recordings": []}]},
     {"status": "ok", "results": [{"id": "id", "score": True, "recordings": []}]},
@@ -134,17 +139,7 @@ def test_accepts_complete_track_and_preserves_raw_api_data() -> None:
                     {
                         "id": "result",
                         "score": 0.98,
-                        "recordings": [
-                            {
-                                "id": "recording",
-                                "title": "Song",
-                                "length": 263573,
-                                "video": False,
-                                "disambiguation": "",
-                                "firstReleaseDate": "1985-06-01",
-                                "isrcs": [],
-                            }
-                        ],
+                        "recordings": ["recording"],
                     }
                 ],
             },
@@ -287,7 +282,7 @@ def test_accepts_optional_identifiers(optional: object) -> None:
     assert validate_track_yaml_content(yaml.safe_dump(document)) == document
 
 
-def test_accepts_null_optional_recording_fields_and_zero_values() -> None:
+def test_accepts_empty_recording_id_and_zero_values() -> None:
     document = track_document()
     document["mediaFileData"] = [
         {
@@ -297,17 +292,7 @@ def test_accepts_null_optional_recording_fields_and_zero_values() -> None:
                     {
                         "id": "",
                         "score": 0,
-                        "recordings": [
-                            {
-                                "id": "",
-                                "title": None,
-                                "length": None,
-                                "video": None,
-                                "disambiguation": None,
-                                "firstReleaseDate": None,
-                                "isrcs": None,
-                            }
-                        ],
+                        "recordings": [""],
                     }
                 ],
             }

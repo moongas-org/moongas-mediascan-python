@@ -3,13 +3,11 @@ from dataclasses import dataclass
 from dataclass_wizard.v0 import YAMLWizard
 from dataclass_wizard.v0.enums import LetterCase
 
-from mediascan.types.musicbrainz.musicbrainz_recording import MusicBrainzRecording
-
 
 @dataclass
 class MediaFileAcoustIDResult(YAMLWizard, key_transform=LetterCase.CAMEL):
     id: str  # AcoustID result ID
-    recordings: list[MusicBrainzRecording]
+    recordings: list[str]
     score: float
 
 

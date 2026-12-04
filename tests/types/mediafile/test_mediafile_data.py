@@ -26,7 +26,7 @@ def test_partial_and_complete_mediafiles_round_trip() -> None:
             "results": [
                 {
                     "id": "result",
-                    "recordings": [{"id": "recording", "isrcs": ["USSM10027739"]}],
+                    "recordings": ["recording"],
                     "score": 0.98,
                 }
             ],
@@ -52,6 +52,9 @@ def test_partial_and_complete_mediafiles_round_trip() -> None:
         },
         "mediaFileData": [partial, complete],
         "trackIdData": {
+            "musicBrainzData": {
+                "recordings": [{"id": "recording", "isrcs": ["USSM10027739"]}]
+            },
             "streamingData": [
                 {
                     "streamingService": "spotify",
@@ -59,7 +62,7 @@ def test_partial_and_complete_mediafiles_round_trip() -> None:
                     "trackId": "example",
                     "apiData": None,
                 }
-            ]
+            ],
         },
     }
     track = TrackYamlFile.from_yaml(yaml.safe_dump(payload))
@@ -70,9 +73,10 @@ def test_partial_and_complete_mediafiles_round_trip() -> None:
     assert fingerprinted.fpcalc_data is not None
     assert fingerprinted.fpcalc_data.fingerprint == "abc123"
     assert fingerprinted.acoustid_data is not None
-    assert fingerprinted.acoustid_data.results[0].recordings[0].isrcs == [
-        "USSM10027739"
-    ]
+    assert fingerprinted.acoustid_data.results[0].recordings == ["recording"]
+    assert track.track_id_data is not None
+    assert track.track_id_data.musicbrainz_data is not None
+    assert track.track_id_data.musicbrainz_data.recordings[0].isrcs == ["USSM10027739"]
     assert tagged.path == complete["path"]
     assert tagged.size == complete["size"]
     assert tagged.duration == complete["duration"]

@@ -14,7 +14,6 @@ from mediascan.types.mediafile.mediafile_acoustid_data import (
 )
 from mediascan.types.mediafile.mediafile_data import MediaFileData
 from mediascan.types.mediafile.mediafile_fpcalc_data import MediaFileFpCalcData
-from mediascan.types.musicbrainz.musicbrainz_recording import MusicBrainzRecording
 from mediascan.types.track.streaming.streaming_data import StreamingData
 from mediascan.types.track.track_data import TrackData
 from mediascan.types.track.track_id_data import TrackIdData
@@ -33,7 +32,6 @@ MEDIAFILE_FIELDS = {camel_case(field.name) for field in fields(MediaFileData)}
 FPCALC_FIELDS = {camel_case(field.name) for field in fields(MediaFileFpCalcData)}
 ACOUSTID_FIELDS = {camel_case(field.name) for field in fields(MediaFileAcoustIDData)}
 RESULT_FIELDS = {camel_case(field.name) for field in fields(MediaFileAcoustIDResult)}
-RECORDING_FIELDS = {camel_case(field.name) for field in fields(MusicBrainzRecording)}
 
 
 class _YamlLoader(yaml.SafeLoader):
@@ -95,27 +93,8 @@ def validate_acoustid_data(value: object, field_path: str) -> None:
             raise ValueError(f"{result_path}.recordings must be a list")
         for recording_index, recording in enumerate(recordings):
             recording_path = f"{result_path}.recordings[{recording_index}]"
-            if not is_mapping(recording) or recording.keys() - RECORDING_FIELDS:
-                raise ValueError(
-                    f"{recording_path} must contain only supported recording fields"
-                )
-            if not isinstance(recording.get("id"), str):
-                raise ValueError(f"{recording_path}.id must be a string")
-            for key, item in recording.items():
-                if item is None and key != "id":
-                    continue
-                if key == "length":
-                    valid = type(item) is int
-                elif key == "video":
-                    valid = type(item) is bool
-                elif key == "isrcs":
-                    valid = is_list(item) and all(
-                        isinstance(isrc, str) for isrc in item
-                    )
-                else:
-                    valid = isinstance(item, str)
-                if not valid:
-                    raise ValueError(f"{recording_path}.{key} has an invalid type")
+            if not isinstance(recording, str):
+                raise ValueError(f"{recording_path} must be a string")
 
 
 def validate_track_yaml_content(content: str) -> dict[str, object]:
