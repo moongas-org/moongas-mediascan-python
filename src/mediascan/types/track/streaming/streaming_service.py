@@ -4,6 +4,7 @@ from enum import StrEnum
 class StreamingService(StrEnum):
     Spotify = "spotify"
     TencentMusic = "tencent-music"
+    YouTube = "youtube"
     YouTubeMusic = "youtube-music"
     IHeartRadio = "iheartradio"
     NetEaseCloudMusic = "netease-cloud-music"
